@@ -464,6 +464,16 @@ def build_app(resolved_config: _ResolvedConfig | None = None) -> _BuiltApp:
 
             databricks_store = DatabricksConnectionStore(database_url, dbx_cipher)
 
+    # Personal git tokens only need the credential store's cipher.
+    from omnigent.stores.credential_store import build_secret_cipher as _build_git_cipher
+
+    git_token_store = None
+    git_cipher = _build_git_cipher()
+    if git_cipher is not None:
+        from omnigent.connections.git_tokens import GitTokenStore
+
+        git_token_store = GitTokenStore(database_url, git_cipher)
+
     from omnigent.server.mcp_registry import build_mcp_registry_from_env
 
     mcp_registry = build_mcp_registry_from_env(database_url)
@@ -498,6 +508,7 @@ def build_app(resolved_config: _ResolvedConfig | None = None) -> _BuiltApp:
         mcp_registry=mcp_registry,
         databricks_config=databricks_config,
         databricks_store=databricks_store,
+        git_token_store=git_token_store,
     )
 
     log_capabilities(sandbox_config, github_config, github_store, memory_store=memory_store)

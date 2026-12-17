@@ -162,6 +162,7 @@ import {
   GITHUB_CONNECTION_ENTRY,
 } from "@/pages/settings/search/catalog/integrations";
 import { SessionTitleInstructionsControl } from "@/components/SessionTitleInstructionsControl";
+import { GitTokensIntegrationControl } from "@/pages/settings/GitTokensIntegrationControl";
 import { McpRegistryConnections } from "@/components/McpRegistry";
 import { ThemeColorPicker } from "@/components/theme/ThemeColorPicker";
 import { CardRadioGroup } from "@/components/theme/CardRadioGroup";
@@ -1663,6 +1664,7 @@ function GithubMark({ className }: { className?: string }) {
 const CONNECTION_PANELS: Record<string, ComponentType> = {
   github: GithubIntegrationControl,
   databricks: DatabricksIntegrationControl,
+  "git-tokens": GitTokensIntegrationControl,
 };
 
 /**

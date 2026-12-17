@@ -2527,6 +2527,7 @@ def create_app(
     github_store: Any | None = None,  # GithubConnectionStore — GitHub App integration
     databricks_config: Any | None = None,  # DatabricksConfig — Databricks Connect
     databricks_store: Any | None = None,  # DatabricksConnectionStore — Databricks Connect
+    git_token_store: Any | None = None,  # GitTokenStore — per-user personal git tokens
     mcp_registry: Any | None = None,
     mcp_gateway_backend: McpGatewayBackend | None = None,
     sharing_mode: SharingMode | Callable[[], SharingMode] | None = None,
@@ -5106,6 +5107,8 @@ def create_app(
             if getattr(app.state, f"{provider}_config", None) is not None
             and getattr(app.state, f"{provider}_store", None) is not None
         ]
+        if git_token_store is not None:
+            enabled_connections.append("git-tokens")
         if mcp_registry is not None:
             enabled_connections.append("mcp")
         # sharing_mode is the server's session-sharing policy
@@ -7097,7 +7100,7 @@ def create_app(
         from omnigent.server.routes.host_credentials import create_host_credentials_router
 
         app.include_router(
-            create_host_credentials_router(host_store),
+            create_host_credentials_router(host_store, git_token_store),
             prefix="/v1",
             tags=["hosts"],
         )
@@ -7127,6 +7130,15 @@ def create_app(
                 auth_provider=auth_provider,
                 client=getattr(app.state, f"{_provider.name}_client", None),
             ),
+            prefix="/v1",
+            tags=["integrations"],
+        )
+
+    if git_token_store is not None:
+        from omnigent.server.routes.connections_git_tokens import create_git_tokens_router
+
+        app.include_router(
+            create_git_tokens_router(git_token_store, auth_provider=auth_provider),
             prefix="/v1",
             tags=["integrations"],
         )

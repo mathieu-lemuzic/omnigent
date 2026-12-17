@@ -35,16 +35,35 @@ import logging
 
 from fastapi import APIRouter, Header, HTTPException, Request, Response
 
+from omnigent.connections.git_tokens import GitTokenStore
 from omnigent.server.connections_registry import connection_providers
 from omnigent.stores.host_store import HostStore
 
 _logger = logging.getLogger(__name__)
 
+_GIT_TOKEN_PROVIDER = "github"
+_GIT_TOKEN_HOST = "github.com"
 
-def create_host_credentials_router(host_store: HostStore) -> APIRouter:
+
+async def _resolve_git_token(store: GitTokenStore, user_id: str) -> dict[str, object] | None:
+    """The owner's saved github.com token as a broker payload, or ``None``."""
+    try:
+        credential = await asyncio.to_thread(store.get_credential, user_id, _GIT_TOKEN_HOST)
+    except Exception:  # a store fault must degrade to "not connected"
+        _logger.warning("git token lookup failed", exc_info=True)
+        return None
+    return dict(credential) if credential is not None else None
+
+
+def create_host_credentials_router(
+    host_store: HostStore, git_token_store: GitTokenStore | None = None
+) -> APIRouter:
     """Build the host-facing, provider-generic credential router.
 
     :param host_store: Resolves a launch token + host id to the session owner.
+    :param git_token_store: When set, ``github`` falls back to the owner's saved
+        personal github.com token if the GitHub App has no credential for them
+        (not configured, or not connected). The App token always wins.
     :returns: A router exposing ``GET /hosts/{host_id}/credentials/{provider}``.
     """
     resolvers = {
@@ -86,13 +105,21 @@ def create_host_credentials_router(host_store: HostStore) -> APIRouter:
         resolver = resolvers.get(provider)
         store = getattr(request.app.state, f"{provider}_store", None)
         client = getattr(request.app.state, f"{provider}_client", None)
-        if resolver is None or store is None:
+        pat_fallback = provider == _GIT_TOKEN_PROVIDER and git_token_store is not None
+        if (resolver is None or store is None) and not pat_fallback:
             raise HTTPException(status_code=404, detail="unknown credential provider")
-        try:
-            payload = await resolver(managed.user_id, store=store, client=client)
-        except Exception:  # a provider resolver fault must degrade, not 500
-            _logger.warning("credential resolve failed for provider %r", provider, exc_info=True)
-            return {"connected": False}
+        payload: dict[str, object] | None = None
+        if resolver is not None and store is not None:
+            try:
+                payload = await resolver(managed.user_id, store=store, client=client)
+            except Exception:  # a provider resolver fault must degrade, not 500
+                _logger.warning(
+                    "credential resolve failed for provider %r", provider, exc_info=True
+                )
+                if not pat_fallback:
+                    return {"connected": False}
+        if payload is None and pat_fallback:
+            payload = await _resolve_git_token(git_token_store, managed.user_id)
         if payload is None:
             return {"connected": False}
         return {"connected": True, "owner": managed.user_id, **payload}

@@ -103,4 +103,4 @@ def test_legacy_materializer_gets_no_new_keywords_and_rejects_opt_in() -> None:
             ],
             **kwargs,
         )
-    assert launcher.commands == []
+    assert [c for c in launcher.commands if "configure-clone-credentials" not in c] == []

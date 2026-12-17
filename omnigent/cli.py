@@ -5382,6 +5382,16 @@ def server(
 
             databricks_store = DatabricksConnectionStore(db_uri, dbx_cipher)
 
+    # Personal git tokens only need the credential store's cipher.
+    from omnigent.stores.credential_store import build_secret_cipher as _build_git_cipher
+
+    git_token_store = None
+    git_cipher = _build_git_cipher()
+    if git_cipher is not None:
+        from omnigent.connections.git_tokens import GitTokenStore
+
+        git_token_store = GitTokenStore(db_uri, git_cipher)
+
     from omnigent.server.mcp_registry import build_mcp_registry_from_env
 
     mcp_registry = build_mcp_registry_from_env(db_uri)
@@ -5469,6 +5479,7 @@ def server(
         mcp_registry=mcp_registry,
         databricks_config=databricks_config,
         databricks_store=databricks_store,
+        git_token_store=git_token_store,
         server_config=server_config,
     )
 
@@ -5932,6 +5943,16 @@ def _internal_write_ledger(from_env: bool) -> None:
 
     ledger = write_install_ledger_from_env()
     click.echo(json.dumps({"path": str(ledger_path()), "source": ledger.ledger_source}))
+
+
+@_internal.command("configure-clone-credentials")
+@click.option("--server", "server_url", required=True)
+@click.option("--host-id", required=True)
+def _internal_configure_clone_credentials(server_url: str, host_id: str) -> None:
+    """Wire the per-user git credential broker; reads OMNIGENT_HOST_TOKEN."""
+    from omnigent.git_credential_github import configure_clone_credentials
+
+    configure_clone_credentials(server_url, host_id)
 
 
 @cli.group("extensions")

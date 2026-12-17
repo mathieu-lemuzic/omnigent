@@ -1223,6 +1223,10 @@ class ExecModelHostLauncher(SandboxHostLauncher, SandboxExecTransport):
 
         :returns: The absolute in-sandbox workspace path.
         """
+        if repos:
+            self._configure_clone_credentials(
+                sandbox_id, token=token, host_id=host_id, server_url=server_url
+            )
         workspace = self.prepare_workspace(sandbox_id, repos=repos, on_stage=on_stage)
         if on_stage is not None:
             on_stage("starting")
@@ -1248,6 +1252,29 @@ class ExecModelHostLauncher(SandboxHostLauncher, SandboxExecTransport):
             exc.args = (exc.message,)
             raise exc from None
         return workspace
+
+    def _configure_clone_credentials(
+        self, sandbox_id: str, *, token: str, host_id: str, server_url: str
+    ) -> None:
+        """
+        Best-effort: let the initial clone authenticate as the owner.
+
+        Runs the in-sandbox credential setup before the first ``git clone`` so a
+        linked owner's private repos clone with their own credential. An image
+        that predates the command, or any failure, leaves the ambient
+        credentials (e.g. a shared ``GIT_TOKEN``) in place.
+        """
+        command = (
+            f"{HOST_TOKEN_ENV_VAR}={shlex.quote(token)} omnigent _internal "
+            f"configure-clone-credentials --server {shlex.quote(server_url)} "
+            f"--host-id {shlex.quote(host_id)}"
+        )
+        try:
+            self.run(sandbox_id, command, check=False)
+        except Exception as exc:  # never block the launch on credential wiring
+            _logger.warning(
+                "clone credential setup failed: %s", str(exc).replace(token, "[redacted]")
+            )
 
     def prepare_workspace(
         self,

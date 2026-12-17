@@ -41,4 +41,43 @@ export const DATABRICKS_CONNECTION_ENTRY = settingsEntry({
   },
 });
 
-export const INTEGRATION_SETTINGS = [GITHUB_CONNECTION_ENTRY, DATABRICKS_CONNECTION_ENTRY] as const;
+/** The only git host personal tokens are supported for. */
+export const GIT_TOKEN_HOST = "github.com";
+
+export const GIT_TOKENS_ENTRY = settingsEntry({
+  id: "git-tokens",
+  available: (availability) => availability.integrationProviders.gitTokens,
+  section: "integrations",
+  label: "Git tokens",
+  description:
+    "Save a personal GitHub access token so your sandboxes can clone and push your private repositories.",
+  keywords: [
+    "git",
+    "token",
+    "personal access token",
+    "pat",
+    "github",
+    "clone",
+    "push",
+    "private repositories",
+    "credentials",
+    "sandbox",
+  ],
+  parts: {
+    label: "Token label",
+    token: "Personal access token",
+    save: "Save token",
+    remove: "Remove token",
+  },
+  presence: {
+    remove: { states: ["saved tokens"] },
+  },
+  // One Remove button per saved token, named with its host.
+  nameTemplates: { remove: { before: "Remove token for " } },
+});
+
+export const INTEGRATION_SETTINGS = [
+  GITHUB_CONNECTION_ENTRY,
+  DATABRICKS_CONNECTION_ENTRY,
+  GIT_TOKENS_ENTRY,
+] as const;

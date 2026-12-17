@@ -357,6 +357,50 @@ def test_start_host_default_materialize_clones_repo() -> None:
     ) in launcher.commands
 
 
+def test_start_host_wires_clone_credentials_before_the_clone() -> None:
+    """The per-user credential step runs first, and only when there is a repo to clone."""
+    launcher = _RecordingLauncher()
+    repo = RepoWorkspace(url="https://github.com/org/repo", branch=None, repo_name="repo")
+    kwargs = {
+        "token": "tok-123",
+        "host_id": "host_abc",
+        "host_name": "m",
+        "server_url": "https://srv",
+    }
+
+    launcher.start_host("sb-1", repos=[repo], **kwargs)
+    steps = [
+        c for c in launcher.commands if "configure-clone-credentials" in c or "git clone" in c
+    ]
+    assert "configure-clone-credentials" in steps[0]
+    assert "--host-id host_abc" in steps[0]
+    assert "git clone" in steps[1]
+
+    empty = _RecordingLauncher()
+    empty.start_host("sb-1", **kwargs)
+    assert not any("configure-clone-credentials" in c for c in empty.commands)
+
+
+def test_start_host_clone_credential_failure_is_non_fatal(caplog) -> None:
+    class _Failing(_RecordingLauncher):
+        def run(self, sandbox_id, command, *, check=True):
+            if "configure-clone-credentials" in command:
+                raise RuntimeError("boom tok-123")
+            return super().run(sandbox_id, command, check=check)
+
+    repo = RepoWorkspace(url="https://github.com/org/repo", branch=None, repo_name="repo")
+    workspace = _Failing().start_host(
+        "sb-1",
+        token="tok-123",
+        host_id="h",
+        host_name="m",
+        server_url="https://srv",
+        repos=[repo],
+    )
+    assert workspace == "/root/workspace/repo"
+    assert "tok-123" not in caplog.text
+
+
 def test_start_host_clones_multiple_repos_into_sibling_dirs() -> None:
     """
     Several repos → the exec-model default clones each into

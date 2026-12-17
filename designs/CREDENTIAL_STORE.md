@@ -198,6 +198,20 @@ new provider is one registry entry, not another hand-copied route + client. The
 resolver is best-effort: a fault degrades to `{"connected": false}` rather than
 a 500, and the token is never persisted in the sandbox.
 
+### Personal github.com token fallback
+
+`GET .../credentials/github` falls back to the owner's saved personal access
+token (provider `git-tokens`, `connections/git_tokens.py`) when the GitHub App
+has no credential for them, including when the App is not configured at all.
+Precedence: GitHub App token, then saved personal token, then the image's shared
+`GIT_TOKEN`. Only `github.com` is supported. The token is stored under the same
+cipher as other connections, so the feature is inert when no cipher is
+configured. There is no expiry handling: an expired token is returned as-is and
+the user replaces it in Settings. `ExecModelHostLauncher.start_host` runs
+`omnigent _internal configure-clone-credentials` before the first `git clone`, so
+the initial clone uses the broker too; providers that override `start_host`
+without calling it keep the shared credential.
+
 ## Revocation & audit note
 
 A vended GitHub token's blast radius is bounded by the launch token: the broker
