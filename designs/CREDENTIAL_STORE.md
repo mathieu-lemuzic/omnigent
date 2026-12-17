@@ -230,12 +230,18 @@ own extra, both imported lazily:
 
 - **AWS KMS** (`KmsSecretCipher`) needs boto3 — `omnigent[kms]`.
 - **HashiCorp Vault** (`VaultSecretCipher`, Transit) needs hvac — `omnigent[vault]`.
+- **Azure Key Vault** (`AzureKeyVaultSecretCipher`) needs azure-keyvault-keys and
+  azure-identity — `omnigent[azure-keyvault]`. Key Vault RSA keys can't bind the row
+  identity, so each secret is sealed locally with AES-256-GCM (identity as AAD) and only
+  the data key is wrapped by the vault key (`RSA-OAEP-256`). Grant the server's identity
+  *Key Vault Crypto User* on the key.
 
-boto3 / hvac load only when the matching backend is selected
-(`OMNIGENT_CREDENTIAL_KMS_KEY_ID` / `OMNIGENT_CREDENTIAL_VAULT_KEY`), so a deployment
-that doesn't enable the credential store — or uses the other backend — needs neither.
+boto3 / hvac / the Azure SDKs load only when the matching backend is selected
+(`OMNIGENT_CREDENTIAL_KMS_KEY_ID` / `OMNIGENT_CREDENTIAL_VAULT_KEY` /
+`OMNIGENT_CREDENTIAL_AZURE_KEY_ID`), so a deployment that doesn't enable the credential
+store — or uses another backend — needs none of them.
 
-`OMNIGENT_CREDENTIAL_CIPHER` (`kms` | `vault`) selects the backend explicitly per
+`OMNIGENT_CREDENTIAL_CIPHER` (`kms` | `vault` | `azurekv`) selects the backend explicitly per
 server; the chosen backend's key env var is then required. Leave it unset to
 auto-detect the single configured backend — configuring more than one without the
 selector is an error (no silent precedence), and configuring none disables the store.

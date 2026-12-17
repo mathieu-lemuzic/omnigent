@@ -5354,8 +5354,9 @@ def server(
         cipher = build_secret_cipher()
         if cipher is None:
             logging.getLogger(__name__).error(
-                "GitHub App is configured but disabled: set OMNIGENT_CREDENTIAL_ENC_KEY "
-                "(the credential store's encryption key) to enable it."
+                "GitHub App is configured but disabled: configure the credential store's "
+                "cipher (OMNIGENT_CREDENTIAL_KMS_KEY_ID, OMNIGENT_CREDENTIAL_VAULT_KEY or "
+                "OMNIGENT_CREDENTIAL_AZURE_KEY_ID) to enable it."
             )
         else:
             from omnigent.connections.github import GithubConnectionStore
