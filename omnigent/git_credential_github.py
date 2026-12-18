@@ -160,7 +160,8 @@ def _install_broker_helper(server_url: str, host_id: str, token: str) -> None:
     helper = (
         "!python3 -m omnigent.git_credential_github "
         f"--server {shlex.quote(server_url)} --host-id {shlex.quote(host_id)} "
-        f"--host-token {shlex.quote(token)}"
+        # `=` form: a token starting with "-" would otherwise parse as an option.
+        f"--host-token={shlex.quote(token)}"
     )
     _git_config("--replace-all", "credential.https://github.com.helper", "")
     _git_config("--add", "credential.https://github.com.helper", helper)

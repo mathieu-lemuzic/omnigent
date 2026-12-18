@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import shlex
 import sys
 import threading
 from collections.abc import Callable
@@ -51,6 +52,21 @@ def test_get_fails_closed_on_missing_host_or_non_https(monkeypatch: pytest.Monke
         monkeypatch.setattr(sys, "stdout", out)
         rc = h.main(["--server", "http://s", "--host-id", "h", "--host-token", "t", "get"])
         assert rc == 0 and out.getvalue() == ""
+
+
+def test_installed_helper_accepts_token_starting_with_dash(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[str, ...]] = []
+    monkeypatch.setattr(h, "_git_config", lambda *args: calls.append(args))
+    h._install_broker_helper("http://s", "hid", "-abc_DEF")
+    helper = calls[-1][-1]
+    argv = shlex.split(helper.removeprefix("!"))[3:]
+    seen: dict[str, str] = {}
+    monkeypatch.setattr(h, "_fetch", lambda server, host_id, token: seen.update(token=token))
+    monkeypatch.setattr(sys, "stdin", io.StringIO("protocol=https\nhost=github.com\n\n"))
+    assert h.main([*argv, "get"]) == 0
+    assert seen["token"] == "-abc_DEF"
 
 
 def test_store_and_erase_are_noops(monkeypatch: pytest.MonkeyPatch) -> None:
