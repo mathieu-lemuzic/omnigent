@@ -82,10 +82,10 @@ export function GitTokensIntegrationControl() {
 
       {tokens === "loading" && <p className="text-sm text-muted-foreground">Checking…</p>}
       {tokens === null && (
-        <p className="text-sm text-muted-foreground">Saved git tokens are unavailable.</p>
+        <p className="text-sm text-muted-foreground">Saved GitHub token is unavailable.</p>
       )}
       {Array.isArray(tokens) && tokens.length === 0 && (
-        <p className="text-sm text-muted-foreground">No git tokens saved.</p>
+        <p className="text-sm text-muted-foreground">No GitHub token saved.</p>
       )}
       {Array.isArray(tokens) && tokens.length > 0 && (
         <ul className="flex flex-col gap-2" data-testid="git-tokens-list">

@@ -48,7 +48,7 @@ export const GIT_TOKENS_ENTRY = settingsEntry({
   id: "git-tokens",
   available: (availability) => availability.integrationProviders.gitTokens,
   section: "integrations",
-  label: "Git tokens",
+  label: "GitHub token",
   description:
     "Save a personal GitHub access token so your sandboxes can clone and push your private repositories.",
   keywords: [

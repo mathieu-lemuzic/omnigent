@@ -941,7 +941,7 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
     ready: [
       "Connect GitHub to use your gh",
       "Connect a Databricks workspace to access",
-      "No git tokens saved.",
+      "No GitHub token saved.",
     ],
     states: {
       "github-connection": ["not connected", "install link"],
@@ -979,7 +979,7 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
     ready: [
       "GitHub status is unavailable.",
       "Databricks status is unavailable.",
-      "Saved git tokens are unavailable.",
+      "Saved GitHub token is unavailable.",
     ],
     hides: {},
     states: {},

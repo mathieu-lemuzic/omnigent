@@ -59,7 +59,7 @@ describe("GitTokensIntegrationControl", () => {
 
   it("saves the token for github.com and clears the field", async () => {
     renderPanel([]);
-    await screen.findByText("No git tokens saved.");
+    await screen.findByText("No GitHub token saved.");
     await userEvent.type(screen.getByLabelText("Personal access token"), "ghp_secret");
     await userEvent.click(screen.getByRole("button", { name: "Save token" }));
 
@@ -75,7 +75,7 @@ describe("GitTokensIntegrationControl", () => {
 
   it("shows the server's error detail when saving fails", async () => {
     renderPanel([]);
-    await screen.findByText("No git tokens saved.");
+    await screen.findByText("No GitHub token saved.");
     mocks.authenticatedFetch.mockImplementationOnce(async () =>
       reply({ detail: "Token is not valid for this host." }, 422),
     );
