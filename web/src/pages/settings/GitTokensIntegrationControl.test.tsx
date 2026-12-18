@@ -15,7 +15,6 @@ import { GitTokensIntegrationControl } from "./GitTokensIntegrationControl";
 
 const SAVED = {
   host: "github.com",
-  label: "work laptop",
   username: null,
   updated_at: 1_730_000_000,
 };
@@ -52,17 +51,15 @@ describe("GitTokensIntegrationControl", () => {
     mocks.authenticatedFetch.mockReset();
   });
 
-  it("lists saved hosts and labels without any token", async () => {
+  it("lists the saved host without any token", async () => {
     renderPanel();
     expect(await screen.findByText("github.com")).toBeInTheDocument();
-    expect(screen.getByText(/work laptop/)).toBeInTheDocument();
     expect(screen.getByLabelText("Personal access token")).toHaveValue("");
   });
 
   it("saves the token for github.com and clears the field", async () => {
     renderPanel([]);
     await screen.findByText("No git tokens saved.");
-    await userEvent.type(screen.getByLabelText("Token label"), " work ");
     await userEvent.type(screen.getByLabelText("Personal access token"), "ghp_secret");
     await userEvent.click(screen.getByRole("button", { name: "Save token" }));
 
@@ -70,7 +67,7 @@ describe("GitTokensIntegrationControl", () => {
     expect(writes()).toEqual([
       {
         call: "PUT /v1/connections/git-tokens/github.com",
-        body: { token: "ghp_secret", label: "work" },
+        body: { token: "ghp_secret" },
       },
     ]);
     expect(document.body.textContent).not.toContain("ghp_secret");

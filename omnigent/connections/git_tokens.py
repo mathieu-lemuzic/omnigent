@@ -43,7 +43,6 @@ class GitTokenInfo:
     """Non-secret view of a saved token."""
 
     host: str
-    label: str
     username: str
     updated_at: int
 
@@ -64,7 +63,6 @@ class GitTokenStore:
         host: str,
         *,
         token: str,
-        label: str = "",
         username: str = "",
     ) -> GitTokenInfo:
         """Create or replace the user's token for *host*.
@@ -73,19 +71,18 @@ class GitTokenStore:
         """
         host = normalize_git_host(host)
         token = token.strip()
-        label = label.strip()
         username = username.strip() or _DEFAULT_USERNAME
         if not token or len(token) > _MAX_TOKEN_LEN or re.search(r"\s", token):
             raise ValueError("token must be a single non-empty value")
-        if len(label) > _MAX_FIELD_LEN or len(username) > _MAX_FIELD_LEN:
-            raise ValueError("label and username must be at most 128 characters")
+        if len(username) > _MAX_FIELD_LEN:
+            raise ValueError("username must be at most 128 characters")
         if re.search(r"[\x00-\x1f\x7f:]", username):
             raise ValueError("username must not contain control characters or ':'")
         conn = self._store.upsert(
             user_id,
             GIT_TOKENS_PROVIDER,
             secret={"token": token},
-            metadata={"label": label, "username": username},
+            metadata={"username": username},
             account_id=host,
         )
         return self._info(conn.account_id, conn.metadata, conn.updated_at)
@@ -123,7 +120,6 @@ class GitTokenStore:
     def _info(host: str, metadata: dict, updated_at: int) -> GitTokenInfo:
         return GitTokenInfo(
             host=host,
-            label=str(metadata.get("label") or ""),
             username=str(metadata.get("username") or _DEFAULT_USERNAME),
             updated_at=updated_at,
         )

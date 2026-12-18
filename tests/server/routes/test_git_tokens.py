@@ -64,7 +64,7 @@ def test_host_normalization_only_allows_github() -> None:
 def test_save_list_delete_never_returns_token(store: GitTokenStore) -> None:
     client = _app(store)
     saved = client.put(
-        "/v1/connections/git-tokens/GitHub.com", json={"token": "ghp_secret", "label": "work"}
+        "/v1/connections/git-tokens/GitHub.com", json={"token": "ghp_secret"}
     )
     assert saved.status_code == 200
     assert saved.json()["host"] == "github.com"

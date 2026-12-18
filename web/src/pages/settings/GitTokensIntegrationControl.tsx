@@ -19,7 +19,6 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export function GitTokensIntegrationControl() {
   const [tokens, setTokens] = useState<GitTokenEntry[] | null | "loading">("loading");
-  const [label, setLabel] = useState("");
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,13 +41,8 @@ export function GitTokensIntegrationControl() {
       setError(null);
       setBusy(true);
       try {
-        const trimmedLabel = label.trim();
-        await saveGitToken(GIT_TOKEN_HOST, {
-          token,
-          ...(trimmedLabel ? { label: trimmedLabel } : {}),
-        });
+        await saveGitToken(GIT_TOKEN_HOST, { token });
         setToken("");
-        setLabel("");
         await refresh();
       } catch (failure) {
         setError(errorMessage(failure, "Couldn't save the token."));
@@ -56,7 +50,7 @@ export function GitTokensIntegrationControl() {
         setBusy(false);
       }
     },
-    [label, token, refresh],
+    [token, refresh],
   );
 
   const onRemove = useCallback(
@@ -74,6 +68,8 @@ export function GitTokensIntegrationControl() {
     },
     [refresh],
   );
+
+  const hasSaved = Array.isArray(tokens) && tokens.length > 0;
 
   return (
     <SettingsItem entry={GIT_TOKENS_ENTRY} className="flex flex-col gap-4">
@@ -98,10 +94,7 @@ export function GitTokensIntegrationControl() {
               key={entry.host}
               className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2"
             >
-              <span className="min-w-0 truncate text-sm">
-                <span className="font-medium">{entry.host}</span>
-                {entry.label && <span className="text-muted-foreground"> · {entry.label}</span>}
-              </span>
+              <span className="min-w-0 truncate text-sm font-medium">{entry.host}</span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -119,19 +112,10 @@ export function GitTokensIntegrationControl() {
 
       <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => void onSave(e)}>
         <Input
-          {...settingsControlProps(GIT_TOKENS_ENTRY, "label")}
-          type="text"
-          placeholder="Label (optional)"
-          className="h-9 w-44"
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          data-testid="git-tokens-label"
-        />
-        <Input
           {...settingsControlProps(GIT_TOKENS_ENTRY, "token")}
           type="password"
           autoComplete="off"
-          placeholder="Personal access token"
+          placeholder={hasSaved ? "New personal access token" : "Personal access token"}
           className="h-9 w-56"
           value={token}
           onChange={(e) => setToken(e.target.value)}
@@ -145,7 +129,7 @@ export function GitTokensIntegrationControl() {
           disabled={busy || token === ""}
           data-testid="git-tokens-save"
         >
-          Save
+          {hasSaved ? "Replace" : "Save"}
         </Button>
       </form>
 

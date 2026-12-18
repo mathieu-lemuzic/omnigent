@@ -23,14 +23,12 @@ class GitTokenBody(BaseModel):
     """Request body for saving a token."""
 
     token: str
-    label: str = ""
     username: str = ""
 
 
 def _item(info: GitTokenInfo) -> dict[str, object]:
     return {
         "host": info.host,
-        "label": info.label,
         "username": info.username,
         "updated_at": info.updated_at,
     }
@@ -67,7 +65,6 @@ def create_git_tokens_router(
                 user_id,
                 host,
                 token=body.token,
-                label=body.label,
                 username=body.username,
             )
         except ValueError as exc:

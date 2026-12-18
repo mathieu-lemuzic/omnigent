@@ -4,7 +4,7 @@
  * Lets a signed-in user save a personal access token per git host so their
  * sandboxes can clone and push private repositories there. The server stores
  * the token encrypted and never returns it: every response carries only the
- * host, a label and timestamps.
+ * host and a timestamp.
  */
 
 import { authenticatedFetch } from "./identity";
@@ -13,8 +13,6 @@ import { authenticatedFetch } from "./identity";
 export interface GitTokenEntry {
   /** Bare lowercase hostname, e.g. ``"github.com"``. */
   host: string;
-  /** Free-text label the user gave the token, or null. */
-  label: string | null;
   /** Username git presents with the token, or null for the server default. */
   username: string | null;
   /** Unix epoch seconds the token was last saved. */
@@ -24,7 +22,6 @@ export interface GitTokenEntry {
 /** Fields the user supplies when saving a token for a host. */
 export interface SaveGitTokenInput {
   token: string;
-  label?: string;
   username?: string;
 }
 

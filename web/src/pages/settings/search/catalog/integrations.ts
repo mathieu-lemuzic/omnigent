@@ -64,7 +64,6 @@ export const GIT_TOKENS_ENTRY = settingsEntry({
     "sandbox",
   ],
   parts: {
-    label: "Token label",
     token: "Personal access token",
     save: "Save token",
     remove: "Remove token",
